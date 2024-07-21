@@ -1,0 +1,77 @@
+#Codes to combine Pseudotime and Cell-Cell Communication:
+# Extract pseudotime information
+
+import scanpy as sc
+import monocle3 as mon
+
+# Load data
+adata = sc.read_h5ad('your_single_cell_data.h5ad')
+
+# Convert to Monocle CellDataSet
+cds = mon.AnnData_to_cds(adata)
+
+# Preprocess and reduce dimensions
+cds = mon.preprocess_cds(cds, num_dim=50)
+cds = mon.reduce_dimension(cds)
+
+# Order cells by pseudotime
+cds = mon.order_cells(cds)
+
+# Extract pseudotime information and add it to AnnData
+adata.obs['pseudotime'] = cds.obs['pseudotime']
+
+#here is Code for Analyze Cell-Cell Communication with CellChat
+python
+
+import cellchat
+from cellchat import CellChat
+
+# Convert AnnData to CellChat object
+cellchat_obj = cellchat.CellChat(adata)
+
+# Preprocess data
+cellchat_obj = cellchat_obj.preprocess()
+
+# Compute cell-cell communication probabilities
+cellchat_obj = cellchat_obj.compute_communication_prob()
+
+# Infer cell-cell communication
+cellchat_obj = cellchat_obj.compute_communication()
+
+
+#suggested workflow for integration of pseudotime and cellchat results 
+
+import pandas as pd
+
+# Add pseudotime information to CellChat metadata
+cellchat_obj.meta['pseudotime'] = adata.obs['pseudotime']
+
+# Analyze communication dynamics over pseudotime
+# This involves analyzing how communication changes as a function of pseudotime
+
+# Subset cells based on pseudotime
+pseudotime_sorted_cells = cellchat_obj.meta.sort_values(by='pseudotime').index
+
+# Subset communication data based on pseudotime
+communication_data_sorted = cellchat_obj.net['prob'][pseudotime_sorted_cells, :][:, pseudotime_sorted_cells]
+
+# Perform analysis to see how communication changes over pseudotime
+# For example, you can plot the communication probability over pseudotime
+import matplotlib.pyplot as plt
+
+# Aggregate communication probability over pseudotime bins
+num_bins = 10
+pseudotime_bins = pd.qcut(cellchat_obj.meta['pseudotime'], num_bins, labels=False)
+communication_bins = []
+
+for bin in range(num_bins):
+    cells_in_bin = cellchat_obj.meta.index[pseudotime_bins == bin]
+    communication_prob_bin = cellchat_obj.net['prob'][cells_in_bin, :][:, cells_in_bin].mean()
+    communication_bins.append(communication_prob_bin)
+
+# Plot the aggregated communication probability over pseudotime bins
+plt.plot(range(num_bins), communication_bins)
+plt.xlabel('Pseudotime Bin')
+plt.ylabel('Average Communication Probability')
+plt.title('Communication Dynamics Over Pseudotime')
+plt.show()
