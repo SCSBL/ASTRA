@@ -1,0 +1,30 @@
+
+# Load necessary libraries
+import cellchat
+from cellchat import settings as cellchat_settings
+from cellchat.models import CellChat
+
+# Load your AnnData object
+adata = sc.read_h5ad('your_single_cell_data.h5ad')
+
+# Convert AnnData to CellChat object
+cellchat_data = cellchat.read_h5ad('your_single_cell_data.h5ad')
+
+# Set CellChat parameters
+cellchat_settings.set_verbosity(1)
+cellchat_settings.set_threads(4)
+
+# Initialize CellChat object
+cellchat_obj = CellChat(cellchat_data)
+
+# Preprocess data (normalization, identification of signaling genes)
+cellchat_obj = cellchat.preprocess(cellchat_obj)
+
+# Compute cell-cell communication probabilities
+cellchat_obj = cellchat.compute_communication_probabilities(cellchat_obj)
+
+# Infer cell-cell communication
+cellchat_obj = cellchat.infer_cell_cell_communication(cellchat_obj)
+
+# Visualize cell-cell communication network
+cellchat.plot_communication_network(cellchat_obj)
