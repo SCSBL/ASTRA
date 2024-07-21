@@ -1,0 +1,31 @@
+import scanpy as sc
+import pandas as pd
+from anndata import AnnData
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Load AnnData object
+adata = sc.read_h5ad('your_single_cell_data.h5ad')
+import monocle3 as mon
+
+# Convert AnnData object to CellDataSet
+cds = mon.AnnData_to_cds(adata)
+
+# dimensionality reduction (PCA, UMAP)
+cds = mon.preprocess_cds(cds, num_dim=50)
+cds = mon.reduce_dimension(cds)
+
+# Order cells in pseudotime
+cds = mon.order_cells(cds)
+
+#codes for dynamic marker genes extraction 
+
+# Fit models to genes
+fit_res = mon.fit_models(cds, model_formula_str='pseudotime')
+
+# Extract dynamic genes
+dynamic_genes = mon.find_gene_modules(cds, resolution=0.01)
+
+# Plot gene expression over pseudotime
+mon.plot_genes_in_pseudotime(cds, genes=dynamic_genes)
+
